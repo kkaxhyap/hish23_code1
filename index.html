@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Pink Earth — 189 Languages</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --pink-bright: #ffd6e7;
+      --pink-mid: #ff85c0;
+      --pink-deep: #d9468f;
+      --pink-muted: rgba(255, 194, 226, 0.58);
+      --pink-dim: rgba(255, 133, 192, 0.22);
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--pink-bright);
+      font-family: var(--sans);
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* HUD layout */
+    .hud {
+      position: fixed;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .hud.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hud-top {
+      top: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: max(18px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+    }
+
+    .hud-bottom {
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 0 max(20px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    }
+
+    .brand {
+      pointer-events: auto;
+      max-width: 62vw;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--pink-bright);
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--pink-mid);
+      box-shadow: 0 0 8px var(--pink-mid);
+      flex-shrink: 0;
+    }
+
+    .active-readout {
+      margin-top: 8px;
+    }
+
+    .active-phrase {
+      font-size: clamp(20px, 3.4vw, 32px);
+      font-weight: 300;
+      letter-spacing: 0.02em;
+      color: #fff0f6;
+      text-shadow: 0 0 22px rgba(255, 105, 180, 0.45);
+      line-height: 1.2;
+    }
+
+    .active-meta {
+      margin-top: 4px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--pink-muted);
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--pink-dim);
+      color: var(--pink-bright);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: border-color 0.2s, color 0.2s, transform 0.15s;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--pink-mid);
+      color: #ffffff;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Bottom scales & controls */
+    .bottom-bar {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .scales-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .scale-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .scale-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--pink-muted);
+    }
+
+    .scale-labels strong {
+      font-weight: 400;
+      color: var(--pink-bright);
+    }
+
+    .track-wrap {
+      position: relative;
+      height: 18px;
+      display: flex;
+      align-items: center;
+    }
+
+    .track-bg {
+      width: 100%;
+      height: 1px;
+      background: var(--pink-dim);
+    }
+
+    .track-fill {
+      position: absolute;
+      left: 0;
+      height: 1.5px;
+      background: var(--pink-mid);
+      box-shadow: 0 0 8px var(--pink-mid);
+      pointer-events: none;
+      transition: width 0.15s ease-out;
+    }
+
+    input[type="range"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #ff9ec9;
+      box-shadow: 0 0 10px rgba(255, 105, 180, 0.9);
+      transition: transform 0.15s;
+    }
+
+    input[type="range"]:active::-webkit-slider-thumb {
+      transform: scale(1.4);
+      background: #ffffff;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .text-btn {
+      background: none;
+      border: none;
+      color: var(--pink-muted);
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      padding: 6px 4px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .text-btn:hover, .text-btn.active {
+      color: #ffffff;
+    }
+
+    .divider {
+      color: var(--pink-dim);
+    }
+
+    @media (min-width: 720px) {
+      .hud-top {
+        padding: 28px 34px 0;
+      }
+      .hud-bottom {
+        padding: 0 34px 28px;
+      }
+      .bottom-bar {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+    }
+
+    /* Floating hover / tap inspector */
+    .inspector {
+      position: fixed;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      background: rgba(0, 0, 0, 0.86);
+      border: 1px solid rgba(255, 133, 192, 0.35);
+      border-radius: 10px;
+      padding: 7px 12px;
+      backdrop-filter: blur(8px);
+      text-align: center;
+      box-shadow: 0 0 20px rgba(255, 20, 147, 0.2);
+    }
+
+    .inspector-phrase {
+      font-size: 13px;
+      color: #ffffff;
+    }
+
+    .inspector-meta {
+      margin-top: 2px;
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--pink-mid);
+    }
+
+    /* Searchable 189 languages drawer / modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 600px;
+      height: 82vh;
+      background: #050204;
+      border-top: 1px solid var(--pink-dim);
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 24px;
+      }
+      .modal-sheet {
+        height: 76vh;
+        border: 1px solid var(--pink-dim);
+        border-radius: 16px;
+      }
+    }
+
+    .sheet-grip {
+      width: 36px;
+      height: 3px;
+      border-radius: 99px;
+      background: var(--pink-dim);
+      margin: 10px auto 0;
+    }
+
+    @media (min-width: 640px) {
+      .sheet-grip {
+        display: none;
+      }
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(255, 133, 192, 0.14);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .sheet-search {
+      padding: 12px 20px;
+      border-bottom: 1px solid rgba(255, 133, 192, 0.1);
+    }
+
+    .sheet-search input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--pink-bright);
+      font-family: var(--sans);
+      font-size: 14px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .sheet-search input::placeholder {
+      color: rgba(255, 133, 192, 0.35);
+    }
+
+    .sheet-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 20px 24px;
+    }
+
+    .sheet-list::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .sheet-list::-webkit-scrollbar-thumb {
+      background: var(--pink-dim);
+      border-radius: 99px;
+    }
+
+    .lang-row {
+      width: 100%;
+      background: none;
+      border: none;
+      border-bottom: 1px solid rgba(255, 133, 192, 0.08);
+      padding: 13px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      color: var(--pink-muted);
+      cursor: pointer;
+      text-align: left;
+      transition: color 0.15s;
+    }
+
+    .lang-row:hover, .lang-row.current {
+      color: #ffffff;
+    }
+
+    .lang-row-left {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .lang-num {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--pink-mid);
+      flex-shrink: 0;
+    }
+
+    .lang-native {
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lang-name {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 133, 192, 0.55);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="canvas"></canvas>
+
+  <!-- Top HUD -->
+  <header id="hudTop" class="hud hud-top">
+    <div class="brand">
+      <div class="brand-row">
+        <span class="pulse-dot"></span>
+        <span>Terra Amoris · 189</span>
+      </div>
+      <div class="active-readout">
+        <div id="activePhrase" class="active-phrase">I Love You</div>
+        <div id="activeMeta" class="active-meta">English · United Kingdom &amp; USA</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button id="zoomBtn" class="pill-btn">Zoom</button>
+      <button id="listBtn" class="pill-btn">189 List</button>
+    </div>
+  </header>
+
+  <!-- Hover / Tap Phrase Inspector -->
+  <div id="inspector" class="inspector">
+    <div id="inspectorPhrase" class="inspector-phrase">Je t'aime</div>
+    <div id="inspectorMeta" class="inspector-meta">French · France</div>
+  </div>
+
+  <!-- Bottom HUD -->
+  <footer id="hudBottom" class="hud hud-bottom">
+    <div class="bottom-bar">
+      <div class="scales-group">
+        <div class="scale-item">
+          <div class="scale-labels">
+            <span>Languages</span>
+            <strong><span id="langCount">001</span> / 189</strong>
+          </div>
+          <div class="track-wrap">
+            <div class="track-bg"></div>
+            <div id="langFill" class="track-fill" style="width: 0.53%;"></div>
+            <input id="langSlider" type="range" min="0" max="188" value="0" aria-label="Language scrubber" />
+          </div>
+        </div>
+
+        <div class="scale-item">
+          <div class="scale-labels">
+            <span>Countries</span>
+            <strong><span id="countryCount">012</span> / 195</strong>
+          </div>
+          <div class="track-wrap">
+            <div class="track-bg"></div>
+            <div id="countryFill" class="track-fill" style="width: 6.15%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-group">
+        <button id="prevBtn" class="text-btn">Prev</button>
+        <button id="playBtn" class="text-btn active">Pause</button>
+        <button id="nextBtn" class="text-btn">Next</button>
+        <span class="divider">|</span>
+        <button id="orbitBtn" class="text-btn active">Orbit: On</button>
+        <button id="resetBtn" class="text-btn">Reset</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 189 Languages Search Modal -->
+  <div id="modal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="sheet-grip"></div>
+      <div class="sheet-header">
+        <span>189 Languages of Love</span>
+        <button id="closeModalBtn" class="text-btn">Close ✕</button>
+      </div>
+      <div class="sheet-search">
+        <input id="searchInput" type="text" placeholder="Search language, country, or phrase..." />
+      </div>
+      <div id="langList" class="sheet-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const LANGUAGES = [
+      { lang: "English", native: "I Love You", country: "United Kingdom & USA", lat: 51.5, lon: -0.1, cAdd: 12 },
+      { lang: "Hindi", native: "मैं तुमसे प्यार करता हूँ", country: "India", lat: 28.6, lon: 77.2, cAdd: 2 },
+      { lang: "Spanish", native: "Te amo", country: "Spain & Latin America", lat: 40.4, lon: -3.7, cAdd: 20 },
+      { lang: "French", native: "Je t'aime", country: "France", lat: 48.8, lon: 2.3, cAdd: 15 },
+      { lang: "Mandarin", native: "我爱你", country: "China", lat: 39.9, lon: 116.4, cAdd: 3 },
+      { lang: "Arabic", native: "أحبك", country: "Arab World", lat: 24.7, lon: 46.7, cAdd: 18 },
+      { lang: "Japanese", native: "愛してる", country: "Japan", lat: 35.6, lon: 139.7, cAdd: 1 },
+      { lang: "Korean", native: "사랑해", country: "South Korea", lat: 37.5, lon: 127.0, cAdd: 2 },
+      { lang: "Russian", native: "Я тебя люблю", country: "Russia", lat: 55.7, lon: 37.6, cAdd: 4 },
+      { lang: "Portuguese", native: "Eu te amo", country: "Brazil & Portugal", lat: -15.8, lon: -47.9, cAdd: 6 },
+      { lang: "Bengali", native: "আমি তোমায় ভালোবাসি", country: "Bangladesh & India", lat: 23.8, lon: 90.4, cAdd: 1 },
+      { lang: "German", native: "Ich liebe dich", country: "Germany", lat: 52.5, lon: 13.4, cAdd: 4 },
+      { lang: "Italian", native: "Ti amo", country: "Italy", lat: 41.9, lon: 12.5, cAdd: 3 },
+      { lang: "Turkish", native: "Seni seviyorum", country: "Turkey", lat: 39.9, lon: 32.8, cAdd: 2 },
+      { lang: "Swahili", native: "Nakupenda", country: "Kenya & Tanzania", lat: -1.3, lon: 36.8, cAdd: 5 },
+      { lang: "Urdu", native: "میں تم سے پیار کرتا ہوں", country: "Pakistan", lat: 33.7, lon: 73.0, cAdd: 1 },
+      { lang: "Vietnamese", native: "Anh yêu em", country: "Vietnam", lat: 21.0, lon: 105.8, cAdd: 1 },
+      { lang: "Thai", native: "ฉันรักคุณ", country: "Thailand", lat: 13.7, lon: 100.5, cAdd: 1 },
+      { lang: "Persian", native: "دوستت دارم", country: "Iran", lat: 35.7, lon: 51.4, cAdd: 2 },
+      { lang: "Polish", native: "Kocham Cię", country: "Poland", lat: 52.2, lon: 21.0, cAdd: 1 },
+      { lang: "Dutch", native: "Ik hou van jou", country: "Netherlands", lat: 52.3, lon: 4.9, cAdd: 2 },
+      { lang: "Greek", native: "Σ' αγαπώ", country: "Greece", lat: 37.9, lon: 23.7, cAdd: 2 },
+      { lang: "Swedish", native: "Jag älskar dig", country: "Sweden", lat: 59.3, lon: 18.0, cAdd: 2 },
+      { lang: "Norwegian", native: "Jeg elsker deg", country: "Norway", lat: 59.9, lon: 10.7, cAdd: 1 },
+      { lang: "Danish", native: "Jeg elsker dig", country: "Denmark", lat: 55.6, lon: 12.5, cAdd: 1 },
+      { lang: "Finnish", native: "Minä rakastan sinua", country: "Finland", lat: 60.1, lon: 24.9, cAdd: 1 },
+      { lang: "Indonesian", native: "Aku cinta kamu", country: "Indonesia", lat: -6.2, lon: 106.8, cAdd: 1 },
+      { lang: "Malay", native: "Saya cintakan awak", country: "Malaysia", lat: 3.1, lon: 101.7, cAdd: 2 },
+      { lang: "Tagalog", native: "Mahal kita", country: "Philippines", lat: 14.6, lon: 121.0, cAdd: 1 },
+      { lang: "Tamil", native: "நான் உன்னை காதலிக்கிறேன்", country: "India & Sri Lanka", lat: 13.0, lon: 80.2, cAdd: 1 },
+      { lang: "Telugu", native: "నేను నిన్ను ప్రేమిస్తున్నాను", country: "India", lat: 17.3, lon: 78.4, cAdd: 0 },
+      { lang: "Marathi", native: "मी तुझ्यावर प्रेम करतो", country: "India", lat: 19.0, lon: 72.8, cAdd: 0 },
+      { lang: "Punjabi", native: "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ", country: "India & Pakistan", lat: 31.6, lon: 74.8, cAdd: 0 },
+      { lang: "Gujarati", native: "હું તને પ્રેમ કરું છું", country: "India", lat: 23.0, lon: 72.5, cAdd: 0 },
+      { lang: "Kannada", native: "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", country: "India", lat: 12.9, lon: 77.5, cAdd: 0 },
+      { lang: "Malayalam", native: "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു", country: "India", lat: 8.5, lon: 76.9, cAdd: 0 },
+      { lang: "Odia", native: "ମୁଁ ତୁମକୁ ଭଲ ପାଏ", country: "India", lat: 20.2, lon: 85.8, cAdd: 0 },
+      { lang: "Assamese", native: "মই তোমাক ভাল পাওঁ", country: "India", lat: 26.1, lon: 91.7, cAdd: 0 },
+      { lang: "Maithili", native: "हम अहाँ सँ प्रेम करैत छी", country: "India & Nepal", lat: 25.6, lon: 85.1, cAdd: 1 },
+      { lang: "Bhojpuri", native: "हम तोहरा से प्यार करीला", country: "India", lat: 25.5, lon: 84.6, cAdd: 0 },
+      { lang: "Nepali", native: "म तिमीलाई माया गर्छु", country: "Nepal", lat: 27.7, lon: 85.3, cAdd: 0 },
+      { lang: "Sinhala", native: "මම ඔයාට ආදරෙයි", country: "Sri Lanka", lat: 6.9, lon: 79.8, cAdd: 0 },
+      { lang: "Hebrew", native: "אני אוהב אותך", country: "Israel", lat: 31.7, lon: 35.2, cAdd: 1 },
+      { lang: "Ukrainian", native: "Я тебе кохаю", country: "Ukraine", lat: 50.4, lon: 30.5, cAdd: 1 },
+      { lang: "Czech", native: "Miluji tě", country: "Czech Republic", lat: 50.0, lon: 14.4, cAdd: 1 },
+      { lang: "Slovak", native: "Ľúbim ťa", country: "Slovakia", lat: 48.1, lon: 17.1, cAdd: 1 },
+      { lang: "Hungarian", native: "Szeretlek", country: "Hungary", lat: 47.4, lon: 19.0, cAdd: 1 },
+      { lang: "Romanian", native: "Te iubesc", country: "Romania", lat: 44.4, lon: 26.1, cAdd: 2 },
+      { lang: "Bulgarian", native: "Обичам те", country: "Bulgaria", lat: 42.6, lon: 23.3, cAdd: 1 },
+      { lang: "Serbian", native: "Волим те", country: "Serbia", lat: 44.7, lon: 20.4, cAdd: 1 },
+      { lang: "Croatian", native: "Volim te", country: "Croatia", lat: 45.8, lon: 15.9, cAdd: 1 },
+      { lang: "Bosnian", native: "Volim te", country: "Bosnia", lat: 43.8, lon: 18.4, cAdd: 1 },
+      { lang: "Slovenian", native: "Ljubim te", country: "Slovenia", lat: 46.0, lon: 14.5, cAdd: 1 },
+      { lang: "Albanian", native: "Të dua", country: "Albania", lat: 41.3, lon: 19.8, cAdd: 2 },
+      { lang: "Macedonian", native: "Те сакам", country: "North Macedonia", lat: 41.9, lon: 21.4, cAdd: 1 },
+      { lang: "Lithuanian", native: "Aš tave myliu", country: "Lithuania", lat: 54.6, lon: 25.2, cAdd: 1 },
+      { lang: "Latvian", native: "Es tevi mīlu", country: "Latvia", lat: 56.9, lon: 24.1, cAdd: 1 },
+      { lang: "Estonian", native: "Ma armastan sind", country: "Estonia", lat: 59.4, lon: 24.7, cAdd: 1 },
+      { lang: "Icelandic", native: "Ég elska þig", country: "Iceland", lat: 64.1, lon: -21.9, cAdd: 1 },
+      { lang: "Irish", native: "Tá grá agam duit", country: "Ireland", lat: 53.3, lon: -6.2, cAdd: 1 },
+      { lang: "Scottish Gaelic", native: "Tha gaol agam ort", country: "Scotland", lat: 55.9, lon: -3.1, cAdd: 0 },
+      { lang: "Welsh", native: "Rwy'n dy garu di", country: "Wales", lat: 51.4, lon: -3.1, cAdd: 0 },
+      { lang: "Basque", native: "Maite zaitut", country: "Basque Country", lat: 43.2, lon: -2.9, cAdd: 0 },
+      { lang: "Catalan", native: "T'estimo", country: "Catalonia & Andorra", lat: 41.3, lon: 2.1, cAdd: 1 },
+      { lang: "Galician", native: "Quérote", country: "Galicia", lat: 42.8, lon: -8.5, cAdd: 0 },
+      { lang: "Maltese", native: "Inħobbok", country: "Malta", lat: 35.9, lon: 14.5, cAdd: 1 },
+      { lang: "Luxembourgish", native: "Ech hunn dech gär", country: "Luxembourg", lat: 49.6, lon: 6.1, cAdd: 1 },
+      { lang: "Belarusian", native: "Я цябе кахаю", country: "Belarus", lat: 53.9, lon: 27.5, cAdd: 1 },
+      { lang: "Georgian", native: "მიყვარხარ", country: "Georgia", lat: 41.7, lon: 44.8, cAdd: 1 },
+      { lang: "Armenian", native: "Ես քեզ սիրում եմ", country: "Armenia", lat: 40.1, lon: 44.5, cAdd: 1 },
+      { lang: "Azerbaijani", native: "Mən səni sevirəm", country: "Azerbaijan", lat: 40.4, lon: 49.8, cAdd: 1 },
+      { lang: "Kazakh", native: "Мен сені жақсы көремін", country: "Kazakhstan", lat: 51.1, lon: 71.4, cAdd: 1 },
+      { lang: "Uzbek", native: "Men seni sevaman", country: "Uzbekistan", lat: 41.3, lon: 69.2, cAdd: 1 },
+      { lang: "Kyrgyz", native: "Мен сени сүйөм", country: "Kyrgyzstan", lat: 42.8, lon: 74.5, cAdd: 1 },
+      { lang: "Tajik", native: "Ман туро дӯст медорам", country: "Tajikistan", lat: 38.5, lon: 68.7, cAdd: 1 },
+      { lang: "Turkmen", native: "Men seni söýýärin", country: "Turkmenistan", lat: 37.9, lon: 58.3, cAdd: 1 },
+      { lang: "Mongolian", native: "Би чамд хайртай", country: "Mongolia", lat: 47.9, lon: 106.9, cAdd: 1 },
+      { lang: "Tibetan", native: "ང་ཁྱེད་རང་ལ་དགའ་པོ་ཡོད", country: "Tibet", lat: 29.6, lon: 91.1, cAdd: 0 },
+      { lang: "Burmese", native: "ချစ်တယ်", country: "Myanmar", lat: 16.8, lon: 96.1, cAdd: 1 },
+      { lang: "Khmer", native: "បងស្រលាញ់អូន", country: "Cambodia", lat: 11.5, lon: 104.9, cAdd: 1 },
+      { lang: "Lao", native: "ຂ້ອຍຮັກເຈົ້າ", country: "Laos", lat: 17.9, lon: 102.6, cAdd: 1 },
+      { lang: "Cantonese", native: "我愛你", country: "Hong Kong", lat: 22.3, lon: 114.1, cAdd: 0 },
+      { lang: "Hokkien", native: "我愛汝", country: "Taiwan", lat: 25.0, lon: 121.5, cAdd: 0 },
+      { lang: "Cebuano", native: "Gihigugma tika", country: "Philippines", lat: 10.3, lon: 123.8, cAdd: 0 },
+      { lang: "Ilocano", native: "Ay-ayaten ka", country: "Philippines", lat: 17.5, lon: 120.6, cAdd: 0 },
+      { lang: "Javanese", native: "Aku tresno sliramu", country: "Indonesia", lat: -7.8, lon: 110.3, cAdd: 0 },
+      { lang: "Sundanese", native: "Abdi bogoh ka anjeun", country: "Indonesia", lat: -6.9, lon: 107.6, cAdd: 0 },
+      { lang: "Balinese", native: "Tiang tresna ragane", country: "Bali", lat: -8.4, lon: 115.1, cAdd: 0 },
+      { lang: "Pashto", native: "زه تا سره مینه لرم", country: "Afghanistan", lat: 34.5, lon: 69.2, cAdd: 1 },
+      { lang: "Kurdish", native: "Ez ji te hez dikim", country: "Kurdistan", lat: 36.2, lon: 44.0, cAdd: 0 },
+      { lang: "Sindhi", native: "مان توهان سان پيار ڪيان ٿو", country: "Pakistan & India", lat: 25.3, lon: 68.3, cAdd: 0 },
+      { lang: "Kashmiri", native: "بہ چھس ژے محبت کران", country: "Kashmir", lat: 34.0, lon: 74.8, cAdd: 0 },
+      { lang: "Konkani", native: "हांव तुजेर मोग करतां", country: "India", lat: 15.3, lon: 74.1, cAdd: 0 },
+      { lang: "Manipuri", native: "ঐ নঙবু নুংশি", country: "India", lat: 24.8, lon: 93.9, cAdd: 0 },
+      { lang: "Santali", native: "ᱤᱧ ᱟᱢᱤᱧ ᱫᱩᱞᱟᱹᱲ ᱢᱮᱭᱟ", country: "India", lat: 23.3, lon: 85.3, cAdd: 0 },
+      { lang: "Amharic", native: "እወድሻለሁ", country: "Ethiopia", lat: 9.0, lon: 38.7, cAdd: 1 },
+      { lang: "Yoruba", native: "Mo ni ife re", country: "Nigeria", lat: 6.5, lon: 3.3, cAdd: 1 },
+      { lang: "Igbo", native: "A hụrụ m gị n'anya", country: "Nigeria", lat: 6.4, lon: 7.5, cAdd: 0 },
+      { lang: "Hausa", native: "Ina son ki", country: "Nigeria & Niger", lat: 12.0, lon: 8.5, cAdd: 1 },
+      { lang: "Zulu", native: "Ngiyakuthanda", country: "South Africa", lat: -29.8, lon: 31.0, cAdd: 1 },
+      { lang: "Xhosa", native: "Ndiyakuthanda", country: "South Africa", lat: -33.9, lon: 18.4, cAdd: 0 },
+      { lang: "Afrikaans", native: "Ek het jou lief", country: "South Africa & Namibia", lat: -25.7, lon: 28.2, cAdd: 1 },
+      { lang: "Somali", native: "Waan ku jeclahay", country: "Somalia", lat: 2.0, lon: 45.3, cAdd: 1 },
+      { lang: "Oromo", native: "Sin jaalladha", country: "Ethiopia", lat: 8.5, lon: 39.2, cAdd: 0 },
+      { lang: "Tigrinya", native: "የፍቅረኪ እየ", country: "Eritrea", lat: 15.3, lon: 38.9, cAdd: 1 },
+      { lang: "Malagasy", native: "Tiako ianao", country: "Madagascar", lat: -18.8, lon: 47.5, cAdd: 1 },
+      { lang: "Shona", native: "Ndinokuda", country: "Zimbabwe", lat: -17.8, lon: 31.0, cAdd: 1 },
+      { lang: "Chichewa", native: "Ndimakukonda", country: "Malawi", lat: -13.9, lon: 33.7, cAdd: 1 },
+      { lang: "Kinyarwanda", native: "Ndagukunda", country: "Rwanda", lat: -1.9, lon: 30.0, cAdd: 1 },
+      { lang: "Kirundi", native: "Ndagukunda", country: "Burundi", lat: -3.3, lon: 29.3, cAdd: 1 },
+      { lang: "Luganda", native: "Nkwagala", country: "Uganda", lat: 0.3, lon: 32.5, cAdd: 1 },
+      { lang: "Lingala", native: "Nalingi yo", country: "DR Congo", lat: -4.4, lon: 15.2, cAdd: 2 },
+      { lang: "Wolof", native: "Dama la nob", country: "Senegal", lat: 14.7, lon: -17.4, cAdd: 1 },
+      { lang: "Bambara", native: "N'b'i fè", country: "Mali", lat: 12.6, lon: -8.0, cAdd: 1 },
+      { lang: "Akan", native: "Me dɔ wo", country: "Ghana", lat: 5.6, lon: -0.1, cAdd: 1 },
+      { lang: "Ewe", native: "Melɔ̃ wò", country: "Togo & Ghana", lat: 6.1, lon: 1.2, cAdd: 1 },
+      { lang: "Sesotho", native: "Kea u rata", country: "Lesotho", lat: -29.3, lon: 27.4, cAdd: 1 },
+      { lang: "Setswana", native: "Ke a go rata", country: "Botswana", lat: -24.6, lon: 25.9, cAdd: 1 },
+      { lang: "Swati", native: "Ngiyakutsandza", country: "Eswatini", lat: -26.3, lon: 31.1, cAdd: 1 },
+      { lang: "Tamazight", native: "Ḥemmleɣ-kem", country: "Morocco & Algeria", lat: 31.7, lon: -7.0, cAdd: 2 },
+      { lang: "Hawaiian", native: "Aloha au iā ʻoe", country: "Hawaii", lat: 21.3, lon: -157.8, cAdd: 0 },
+      { lang: "Māori", native: "Aroha ahau ki a koe", country: "New Zealand", lat: -41.2, lon: 174.7, cAdd: 1 },
+      { lang: "Samoan", native: "Ou te alofa ia te oe", country: "Samoa", lat: -13.8, lon: -171.7, cAdd: 1 },
+      { lang: "Tongan", native: "ʻOku ou ʻofa atu", country: "Tonga", lat: -21.1, lon: -175.2, cAdd: 1 },
+      { lang: "Fijian", native: "Au domoni iko", country: "Fiji", lat: -18.1, lon: 178.4, cAdd: 1 },
+      { lang: "Tahitian", native: "Ua here vau ia oe", country: "French Polynesia", lat: -17.5, lon: -149.5, cAdd: 0 },
+      { lang: "Tok Pisin", native: "Mi laikim yu", country: "Papua New Guinea", lat: -9.4, lon: 147.1, cAdd: 1 },
+      { lang: "Bislama", native: "Mi lavem yu", country: "Vanuatu", lat: -17.7, lon: 168.3, cAdd: 1 },
+      { lang: "Chamorro", native: "Hu guaiya hao", country: "Guam", lat: 13.4, lon: 144.7, cAdd: 0 },
+      { lang: "Palauan", native: "Ak betik er kau", country: "Palau", lat: 7.5, lon: 134.5, cAdd: 1 },
+      { lang: "Marshallese", native: "Ij yokwe eok", country: "Marshall Islands", lat: 7.1, lon: 171.3, cAdd: 1 },
+      { lang: "Quechua", native: "Kuyayki", country: "Peru & Andes", lat: -13.5, lon: -71.9, cAdd: 1 },
+      { lang: "Guarani", native: "Rohayhu", country: "Paraguay", lat: -25.2, lon: -57.5, cAdd: 1 },
+      { lang: "Aymara", native: "Munsmawa", country: "Bolivia", lat: -16.5, lon: -68.1, cAdd: 1 },
+      { lang: "Nahuatl", native: "Nimitznequi", country: "Mexico", lat: 19.4, lon: -99.1, cAdd: 1 },
+      { lang: "Yucatec Maya", native: "In yaakumech", country: "Mexico", lat: 20.9, lon: -89.6, cAdd: 0 },
+      { lang: "Haitian Creole", native: "Mwen renmen ou", country: "Haiti", lat: 18.5, lon: -72.3, cAdd: 1 },
+      { lang: "Jamaican Patois", native: "Mi love yuh", country: "Jamaica", lat: 18.0, lon: -76.8, cAdd: 1 },
+      { lang: "Navajo", native: "Ayóóʼánííníshʼní", country: "Navajo Nation", lat: 36.0, lon: -109.5, cAdd: 0 },
+      { lang: "Cherokee", native: "ᎬᎨᏳᎢ", country: "Cherokee Nation", lat: 35.9, lon: -94.9, cAdd: 0 },
+      { lang: "Inuktitut", native: "ᓇᒡᓕᒋᕙᒋᑦ", country: "Arctic Canada", lat: 63.7, lon: -68.5, cAdd: 1 },
+      { lang: "Greenlandic", native: "Asavakkit", country: "Greenland", lat: 64.1, lon: -51.7, cAdd: 0 },
+      { lang: "Cree", native: "Kisâkihitin", country: "Canada", lat: 52.1, lon: -106.6, cAdd: 0 },
+      { lang: "Ojibwe", native: "Gizaagi'in", country: "North America", lat: 46.5, lon: -84.3, cAdd: 0 },
+      { lang: "Lakota", native: "Techíȟila", country: "Great Plains", lat: 43.8, lon: -102.5, cAdd: 0 },
+      { lang: "Papiamento", native: "Mi stima bo", country: "Aruba & Curaçao", lat: 12.5, lon: -70.0, cAdd: 0 },
+      { lang: "Sranan Tongo", native: "Mi lobi yu", country: "Suriname", lat: 5.8, lon: -55.1, cAdd: 1 },
+      { lang: "Latin", native: "Te amo", country: "Vatican City", lat: 41.9, lon: 12.4, cAdd: 1 },
+      { lang: "Esperanto", native: "Mi amas vin", country: "International", lat: 46.2, lon: 6.1, cAdd: 1 },
+      { lang: "Corsican", native: "Ti tengu caru", country: "Corsica", lat: 42.0, lon: 9.0, cAdd: 0 },
+      { lang: "Sardinian", native: "Ti istimo", country: "Sardinia", lat: 40.1, lon: 9.1, cAdd: 0 },
+      { lang: "Sicilian", native: "Ti vogghiu beni", country: "Sicily", lat: 37.5, lon: 14.0, cAdd: 0 },
+      { lang: "Neapolitan", native: "Te voglio bene", country: "Naples", lat: 40.8, lon: 14.2, cAdd: 0 },
+      { lang: "Venetian", native: "Te vojo ben", country: "Venice", lat: 45.4, lon: 12.3, cAdd: 0 },
+      { lang: "Occitan", native: "T'aimi", country: "Southern France", lat: 43.6, lon: 1.4, cAdd: 0 },
+      { lang: "Breton", native: "Da garout a ran", country: "Brittany", lat: 48.1, lon: -1.6, cAdd: 0 },
+      { lang: "Alsatian", native: "Ich hab di gärn", country: "Alsace", lat: 48.5, lon: 7.7, cAdd: 0 },
+      { lang: "Frisian", native: "Ik hâld fan dy", country: "Friesland", lat: 53.2, lon: 5.8, cAdd: 0 },
+      { lang: "Faroese", native: "Eg elski teg", country: "Faroe Islands", lat: 62.0, lon: -6.7, cAdd: 0 },
+      { lang: "Sami", native: "Mun ráhkistan du", country: "Lapland", lat: 69.0, lon: 23.0, cAdd: 0 },
+      { lang: "Romani", native: "Kamav tut", country: "Diaspora", lat: 45.7, lon: 21.2, cAdd: 0 },
+      { lang: "Yiddish", native: "איך האָב דיך ליב", country: "Heritage", lat: 50.0, lon: 19.9, cAdd: 0 },
+      { lang: "Tatar", native: "Мин сине яратам", country: "Tatarstan", lat: 55.7, lon: 49.1, cAdd: 0 },
+      { lang: "Bashkir", native: "Мин һине яратам", country: "Bashkortostan", lat: 54.7, lon: 55.9, cAdd: 0 },
+      { lang: "Chechen", native: "Суна хьо еза", country: "Chechnya", lat: 43.3, lon: 45.6, cAdd: 0 },
+      { lang: "Uyghur", native: "مەن سىزنى سۆيىمەن", country: "Xinjiang", lat: 43.8, lon: 87.6, cAdd: 0 },
+      { lang: "Dzongkha", native: "ང་ཁྱོད་ལུ་དགའཝ་ཨིན", country: "Bhutan", lat: 27.4, lon: 89.6, cAdd: 1 },
+      { lang: "Dhivehi", native: "އަހަރެން ތިބާ ދެކެ ލޯބިވޭ", country: "Maldives", lat: 4.1, lon: 73.5, cAdd: 1 },
+      { lang: "Tulu", native: "ಯಾನ್ ನಿನ್ನನ್ ಪ್ರೀತಿ ಮಲ್ಪುವೆ", country: "India", lat: 12.9, lon: 74.8, cAdd: 0 },
+      { lang: "Dogri", native: "में तुसेंगी प्यार करदा आं", country: "India", lat: 32.7, lon: 74.8, cAdd: 0 },
+      { lang: "Bodo", native: "आं नोंखौ मोजां मोनो", country: "India", lat: 26.4, lon: 90.2, cAdd: 0 },
+      { lang: "Mizo", native: "Ka hmangaih che", country: "India", lat: 23.7, lon: 92.7, cAdd: 0 },
+      { lang: "Khasi", native: "Nga ieid ia phi", country: "India", lat: 25.5, lon: 91.8, cAdd: 0 },
+      { lang: "Hmong", native: "Kuv hlub koj", country: "Laos & Vietnam", lat: 19.8, lon: 102.1, cAdd: 0 },
+      { lang: "Tetum", native: "Ha'u hadomi ó", country: "Timor-Leste", lat: -8.5, lon: 125.5, cAdd: 1 },
+      { lang: "Minangkabau", native: "Aden cinto ka ang", country: "Sumatra", lat: -0.9, lon: 100.3, cAdd: 0 },
+      { lang: "Buginese", native: "Upuji ki", country: "Sulawesi", lat: -5.1, lon: 119.4, cAdd: 0 },
+      { lang: "Hiligaynon", native: "Palangga ta ka", country: "Philippines", lat: 10.7, lon: 122.5, cAdd: 0 },
+      { lang: "Waray", native: "Hinihigugma ko ikaw", country: "Philippines", lat: 11.2, lon: 125.0, cAdd: 0 },
+      { lang: "Kapampangan", native: "Kaluguran daka", country: "Philippines", lat: 15.0, lon: 120.6, cAdd: 0 },
+      { lang: "Bikol", native: "Namumutan ta ka", country: "Philippines", lat: 13.1, lon: 123.7, cAdd: 0 },
+      { lang: "Fon", native: "Un yí wǎn nú we", country: "Benin", lat: 6.3, lon: 2.4, cAdd: 1 },
+      { lang: "Mossi", native: "M nongame", country: "Burkina Faso", lat: 12.3, lon: -1.5, cAdd: 1 },
+      { lang: "Fula", native: "Miɗo yiɗmaa", country: "West Africa", lat: 9.5, lon: -13.7, cAdd: 3 },
+      { lang: "Mandinka", native: "N lafita i la", country: "The Gambia", lat: 13.4, lon: -16.5, cAdd: 1 },
+      { lang: "Krio", native: "A lɛk yu", country: "Sierra Leone", lat: 8.4, lon: -13.2, cAdd: 1 },
+      { lang: "Bemba", native: "Nalikutemwa", country: "Zambia", lat: -15.3, lon: 28.3, cAdd: 1 },
+      { lang: "Tumbuka", native: "Nkhukutemwa", country: "Malawi & Zambia", lat: -11.4, lon: 34.0, cAdd: 0 },
+      { lang: "Luo", native: "Aheri", country: "Kenya", lat: -0.1, lon: 34.7, cAdd: 0 },
+      { lang: "Kikuyu", native: "Nĩngwendete", country: "Kenya", lat: -0.4, lon: 36.9, cAdd: 0 },
+      { lang: "Tshivenda", native: "Ndi a ni funa", country: "South Africa", lat: -22.9, lon: 30.4, cAdd: 0 },
+      { lang: "Xitsonga", native: "Ndza ku rhandza", country: "Mozambique", lat: -25.9, lon: 32.5, cAdd: 1 },
+      { lang: "Seychellois", native: "Mon kontan ou", country: "Seychelles", lat: -4.6, lon: 55.4, cAdd: 1 },
+      { lang: "Mauritian", native: "Mo kontan twa", country: "Mauritius", lat: -20.1, lon: 57.5, cAdd: 1 },
+      { lang: "Kiribati", native: "I tangiriko", country: "Kiribati", lat: 1.3, lon: 173.0, cAdd: 1 },
+      { lang: "Tuvaluan", native: "E alofa atu au ki a koe", country: "Tuvalu", lat: -8.5, lon: 179.1, cAdd: 1 },
+      { lang: "Nauruan", native: "A ita anga eob", country: "Nauru", lat: -0.5, lon: 166.9, cAdd: 1 },
+      { lang: "Rapa Nui", native: "Hanga rahi au ia koe", country: "Easter Island", lat: -27.1, lon: -109.3, cAdd: 0 },
+      { lang: "Mapudungun", native: "Piwkeyeyu", country: "Chile & Argentina", lat: -38.7, lon: -72.5, cAdd: 2 },
+      { lang: "Garifuna", native: "Hínsiñetibu nun", country: "Belize & Honduras", lat: 15.8, lon: -88.7, cAdd: 2 }
+    ];
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Rasterize simplified continent polygons to an offscreen mask for fast land checks
+    const MASK_W = 360;
+    const MASK_H = 180;
+    const landPixels = (() => {
+      const c = document.createElement('canvas');
+      c.width = MASK_W;
+      c.height = MASK_H;
+      const g = c.getContext('2d');
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, MASK_W, MASK_H);
+      g.fillStyle = '#fff';
+
+      const poly = (pts) => {
+        g.beginPath();
+        pts.forEach(([lon, lat], i) => {
+          const x = ((lon + 180) / 360) * MASK_W;
+          const y = ((90 - lat) / 180) * MASK_H;
+          i === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+        });
+        g.closePath();
+        g.fill();
+      };
+
+      // North America & Greenland
+      poly([[-168, 65], [-140, 70], [-95, 72], [-75, 62], [-62, 46], [-75, 35], [-81, 25], [-90, 21], [-97, 26], [-105, 20], [-85, 9], [-78, 8], [-92, 15], [-106, 23], [-115, 31], [-124, 40], [-130, 54], [-152, 60]]);
+      poly([[-52, 60], [-42, 60], [-20, 70], [-22, 82], [-55, 82], [-68, 76], [-56, 68]]);
+      // South America
+      poly([[-78, 10], [-62, 10], [-50, 1], [-35, -6], [-38, -15], [-42, -23], [-53, -33], [-65, -45], [-68, -55], [-74, -52], [-72, -36], [-71, -18], [-81, -5], [-79, 4]]);
+      // Europe, UK & Ireland
+      poly([[-9, 36], [3, 37], [15, 38], [24, 37], [28, 41], [40, 42], [50, 45], [58, 52], [60, 68], [40, 67], [28, 71], [10, 63], [5, 58], [8, 54], [-4, 48], [-9, 43]]);
+      poly([[-6, 50], [1, 51], [0, 58], [-6, 58]]);
+      poly([[-10, 51], [-6, 52], [-6, 55], [-10, 54]]);
+      // Africa & Madagascar
+      poly([[-17, 15], [-13, 28], [-5, 35], [10, 37], [25, 32], [33, 31], [43, 12], [51, 11], [41, -2], [40, -15], [35, -25], [28, -33], [18, -34], [14, -22], [12, -6], [9, 4], [2, 6], [-8, 5], [-16, 11]]);
+      poly([[44, -25], [50, -13], [47, -13], [43, -23]]);
+      // Asia & Maritime SE Asia
+      poly([[28, 41], [36, 36], [48, 30], [58, 22], [68, 24], [73, 15], [77, 8], [81, 16], [88, 22], [93, 16], [98, 16], [103, 2], [109, 12], [108, 21], [121, 25], [122, 32], [118, 39], [129, 42], [135, 35], [141, 43], [142, 53], [160, 56], [175, 66], [160, 70], [115, 74], [80, 73], [60, 68], [58, 52], [50, 45], [40, 42]]);
+      poly([[130, 31], [136, 34], [141, 38], [145, 44], [140, 44], [135, 36], [130, 33]]);
+      poly([[96, 5], [105, -6], [116, -8], [120, -2], [117, 4], [108, 1], [101, 0]]);
+      poly([[120, 14], [125, 12], [126, 6], [121, 7], [120, 18]]);
+      // Australia, NZ & Antarctica
+      poly([[114, -22], [122, -16], [131, -12], [136, -12], [142, -11], [149, -20], [153, -28], [150, -37], [140, -38], [131, -32], [115, -34], [113, -26]]);
+      poly([[167, -46], [174, -41], [178, -37], [173, -35], [170, -43]]);
+      poly([[-180, -72], [-120, -74], [-60, -65], [0, -70], [60, -68], [120, -67], [180, -72], [180, -90], [-180, -90]]);
+
+      return g.getImageData(0, 0, MASK_W, MASK_H).data;
+    })();
+
+    function isLand(lat, lon) {
+      const nLon = ((lon + 180) % 360 + 360) % 360;
+      const cLat = Math.max(-90, Math.min(90, lat));
+      const x = Math.floor((nLon / 360) * (MASK_W - 1));
+      const y = Math.floor(((90 - cLat) / 180) * (MASK_H - 1));
+      return landPixels[(y * MASK_W + x) * 4] > 128;
+    }
+
+    // Place "I Love You" phrases along latitude bands across continents
+    const globeNodes = [];
+    (() => {
+      const latStep = 3.9;
+      let cursor = 0;
+
+      for (let lat = 80; lat >= -78; lat -= latStep) {
+        const latRad = (lat * Math.PI) / 180;
+        const cosLat = Math.max(0.18, Math.cos(latRad));
+        const lonStep = latStep / cosLat;
+        let lon = -180 + ((Math.round(lat / latStep) % 2) * lonStep * 0.5);
+
+        while (lon < 180) {
+          if (isLand(lat, lon)) {
+            const idx = cursor % LANGUAGES.length;
+            const phrase = LANGUAGES[idx].native;
+            const spanDeg = Math.min(18, phrase.length * 1.45) / cosLat;
+            const midLon = lon + spanDeg * 0.35;
+
+            if (isLand(lat, midLon)) {
+              const lonRad = (midLon * Math.PI) / 180;
+              globeNodes.push({
+                x: Math.cos(latRad) * Math.sin(lonRad),
+                y: -Math.sin(latRad),
+                z: Math.cos(latRad) * Math.cos(lonRad),
+                phrase,
+                langIdx: idx,
+                sx: 0,
+                sy: 0,
+                visible: false
+              });
+              cursor++;
+              lon += Math.max(lonStep * 1.4, spanDeg * 0.92);
+              continue;
+            }
+          }
+          lon += lonStep * 0.7;
+        }
+      }
+    })();
+
+    // Pre-rendered diagonal Milky Way dust & faint nebula layer
+    const dustLayer = (() => {
+      const c = document.createElement('canvas');
+      c.width = 900;
+      c.height = 900;
+      const g = c.getContext('2d');
+
+      g.translate(450, 450);
+      g.rotate(-0.54);
+
+      const band = g.createLinearGradient(0, -240, 0, 240);
+      band.addColorStop(0, 'rgba(0,0,0,0)');
+      band.addColorStop(0.32, 'rgba(130, 145, 195, 0.022)');
+      band.addColorStop(0.5, 'rgba(215, 175, 210, 0.038)');
+      band.addColorStop(0.68, 'rgba(120, 135, 185, 0.02)');
+      band.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = band;
+      g.fillRect(-650, -240, 1300, 480);
+
+      const patches = [
+        [-180, -15, 190, 'rgba(180, 150, 210, 0.024)'],
+        [90, 20, 220, 'rgba(255, 140, 195, 0.022)'],
+        [260, -25, 160, 'rgba(140, 170, 220, 0.022)'],
+        [-30, 10, 140, 'rgba(255, 225, 240, 0.018)']
+      ];
+      for (const [x, y, r, col] of patches) {
+        const rg = g.createRadialGradient(x, y, 10, x, y, r);
+        rg.addColorStop(0, col);
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = rg;
+        g.beginPath();
+        g.arc(x, y, r, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      for (let i = 0; i < 420; i++) {
+        const x = (Math.random() - 0.5) * 1100;
+        const y = (Math.random() - 0.5) * 170 * Math.exp(-Math.abs(x) / 550);
+        g.fillStyle = `rgba(225, 215, 240, ${(Math.random() * 0.14).toFixed(3)})`;
+        g.fillRect(x, y, 0.85, 0.85);
+      }
+
+      return c;
+    })();
+
+    // Multi-layered starfield
+    const STAR_COLORS = ['#cad8ff', '#eef3ff', '#fff4e8', '#ffd9b3', '#ffe2f0'];
+    const stars = Array.from({ length: 480 }, (_, i) => {
+      const tier = i < 310 ? 0 : i < 445 ? 1 : 2;
+      const size = tier === 0
+        ? 0.45 + Math.random() * 0.45
+        : tier === 1
+          ? 0.8 + Math.random() * 0.55
+          : 1.35 + Math.random() * 0.65;
+
+      return {
+        x: Math.random(),
+        y: Math.random(),
+        size,
+        parallax: tier === 0 ? 0.008 : tier === 1 ? 0.02 : 0.038,
+        alpha: tier === 0 ? 0.25 + Math.random() * 0.45 : 0.55 + Math.random() * 0.45,
+        speed: 0.0007 + Math.random() * 0.0018,
+        phase: Math.random() * Math.PI * 2,
+        color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)],
+        spike: tier === 2 && i % 6 === 0
+      };
+    });
+
+    // Globe & animation state
+    let activeIdx = 0;
+    let playing = true;
+    let orbiting = true;
+
+    let rotY = -0.25;
+    let rotX = 0.22;
+    let velY = 0;
+    let velX = 0;
+    let targetRotY = null;
+    let targetRotX = null;
+
+    let zoom = 1;
+    let targetZoom = 1;
+
+    // Cinematic entry zoom
+    let introPlaying = true;
+    let introStart = 0;
+    const INTRO_MS = 2700;
+    let hudShown = false;
+
+    // Occasional distant micro-meteor
+    let meteor = null;
+    let nextMeteorAt = performance.now() + 5500;
+
+    // Pointer & hover state
+    let dragging = false;
+    let dragDist = 0;
+    let lastPtrX = 0;
+    let lastPtrY = 0;
+    let pinchDist = null;
+    let pointerX = -999;
+    let pointerY = -999;
+    let hoveredNode = null;
+    let tappedNode = null;
+    let tapTimer = null;
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function startIntro() {
+      introPlaying = true;
+      introStart = performance.now();
+      zoom = 0.13;
+      targetZoom = 1;
+      rotY = -1.65;
+      rotX = 0.38;
+      velY = 0;
+      velX = 0;
+      targetRotY = null;
+      targetRotX = null;
+    }
+
+    function cancelIntro() {
+      if (!introPlaying) return;
+      introPlaying = false;
+      zoom = 1;
+      targetZoom = 1;
+      if (!hudShown) {
+        hudShown = true;
+        document.getElementById('hudTop').classList.add('visible');
+        document.getElementById('hudBottom').classList.add('visible');
+      }
+    }
+
+    function focusRegion(lat, lon) {
+      targetRotY = -(lon * Math.PI) / 180;
+      targetRotX = ((lat * Math.PI) / 180) * 0.65;
+    }
+
+    function selectLanguage(idx, rotate = true) {
+      activeIdx = (idx + LANGUAGES.length) % LANGUAGES.length;
+      const item = LANGUAGES[activeIdx];
+      const num = activeIdx + 1;
+
+      document.getElementById('activePhrase').textContent = item.native;
+      document.getElementById('activeMeta').textContent = `${item.lang} · ${item.country}`;
+
+      document.getElementById('langCount').textContent = String(num).padStart(3, '0');
+      document.getElementById('langFill').style.width = `${(num / 189) * 100}%`;
+      document.getElementById('langSlider').value = activeIdx;
+
+      let countries = 0;
+      for (let i = 0; i <= activeIdx; i++) countries += LANGUAGES[i].cAdd || 0;
+      countries = Math.min(195, Math.max(1, countries));
+
+      document.getElementById('countryCount').textContent = String(countries).padStart(3, '0');
+      document.getElementById('countryFill').style.width = `${(countries / 195) * 100}%`;
+
+      if (rotate && !introPlaying) {
+        focusRegion(item.lat, item.lon);
+      }
+    }
+
+    function drawStars(now) {
+      // Faint Milky Way dust band
+      const dx = (rotY * 14) % 120;
+      const dy = (rotX * 14) % 120;
+      const scale = Math.max(width, height) / 760;
+
+      ctx.save();
+      ctx.translate(width * 0.5 + dx, height * 0.5 + dy);
+      ctx.scale(scale, scale);
+      ctx.drawImage(dustLayer, -450, -450);
+      ctx.restore();
+
+      // Parallax pinpoint stars
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const px = ((s.x * width + rotY * 180 * s.parallax) % width + width) % width;
+        const py = ((s.y * height + rotX * 140 * s.parallax) % height + height) % height;
+        const twinkle = 0.68 + 0.32 * Math.sin(now * s.speed + s.phase);
+
+        ctx.globalAlpha = s.alpha * twinkle;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(px, py, s.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (s.spike) {
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(px - s.size * 3.2, py);
+          ctx.lineTo(px + s.size * 3.2, py);
+          ctx.moveTo(px, py - s.size * 3.2);
+          ctx.lineTo(px, py + s.size * 3.2);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // Occasional micro-meteor
+      if (!meteor && now > nextMeteorAt && !introPlaying) {
+        const ang = Math.PI * 0.15 + Math.random() * 0.35;
+        const spd = 9 + Math.random() * 6;
+        meteor = {
+          x: (0.15 + Math.random() * 0.7) * width,
+          y: (0.08 + Math.random() * 0.45) * height,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 0,
+          max: 38 + Math.random() * 18,
+          len: 55 + Math.random() * 45
+        };
+        nextMeteorAt = now + 11000 + Math.random() * 8000;
+      }
+
+      if (meteor) {
+        meteor.x += meteor.vx;
+        meteor.y += meteor.vy;
+        meteor.life++;
+
+        const fade = Math.sin((meteor.life / meteor.max) * Math.PI);
+        const mag = Math.hypot(meteor.vx, meteor.vy);
+        const tx = meteor.x - (meteor.vx / mag) * meteor.len;
+        const ty = meteor.y - (meteor.vy / mag) * meteor.len;
+
+        const grad = ctx.createLinearGradient(meteor.x, meteor.y, tx, ty);
+        grad.addColorStop(0, `rgba(255, 235, 245, ${(0.75 * fade).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(255, 133, 192, 0)');
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(meteor.x, meteor.y);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+
+        if (meteor.life >= meteor.max) meteor = null;
+      }
+    }
+
+    function drawGlobe(cx, cy, radius, now) {
+      // Fresnel rim & hollow horizon ring
+      const rim = ctx.createRadialGradient(
+        cx - radius * 0.22,
+        cy - radius * 0.22,
+        radius * 0.86,
+        cx,
+        cy,
+        radius * 1.07
+      );
+      rim.addColorStop(0, 'rgba(0,0,0,0)');
+      rim.addColorStop(0.72, 'rgba(255, 105, 180, 0.05)');
+      rim.addColorStop(0.92, 'rgba(255, 145, 202, 0.2)');
+      rim.addColorStop(1, 'rgba(0,0,0,0)');
+
+      ctx.fillStyle = rim;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 1.07, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 145, 202, 0.22)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Rotate and project continent phrases with solar terminator shading
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX);
+      const sinX = Math.sin(rotX);
+
+      // Normalized top-left-front sun vector
+      const sunLen = Math.hypot(-0.52, -0.48, 0.7);
+      const sunX = -0.52 / sunLen;
+      const sunY = -0.48 / sunLen;
+      const sunZ = 0.7 / sunLen;
+
+      const baseFont = Math.max(4.5, Math.min(10.5, radius / 23.5));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      let nearest = null;
+      let nearestDist = 28;
+
+      for (let i = 0; i < globeNodes.length; i++) {
+        const n = globeNodes[i];
+
+        const x1 = n.x * cosY + n.z * sinY;
+        const z1 = -n.x * sinY + n.z * cosY;
+        const y2 = n.y * cosX + z1 * sinX;
+        const z2 = -n.y * sinX + z1 * cosX;
+
+        if (z2 <= 0.04) {
+          n.visible = false;
+          continue;
+        }
+
+        const sx = cx + x1 * radius;
+        const sy = cy + y2 * radius;
+        n.sx = sx;
+        n.sy = sy;
+        n.visible = true;
+
+        const dPtr = Math.hypot(pointerX - sx, pointerY - sy);
+        if (dPtr < nearestDist) {
+          nearestDist = dPtr;
+          nearest = n;
+        }
+
+        const lit =
+          n.langIdx === activeIdx ||
+          (hoveredNode && n.langIdx === hoveredNode.langIdx) ||
+          (tappedNode && n.langIdx === tappedNode.langIdx);
+
+        const sunDot = x1 * sunX + y2 * sunY + z2 * sunZ;
+        const daylight = Math.max(0.14, Math.min(1, (sunDot + 0.35) / 1.25));
+        const depth = Math.pow(z2, 0.52);
+        const size = lit ? baseFont * 1.28 : baseFont * (0.76 + 0.24 * z2);
+
+        ctx.font = `${lit ? '600' : '400'} ${size.toFixed(1)}px "Inter", sans-serif`;
+
+        if (lit) {
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = '#ff5ca8';
+          ctx.shadowBlur = 12;
+          ctx.fillText(n.phrase, sx, sy);
+          ctx.shadowBlur = 0;
+        } else {
+          // Interpolate between deep twilight rose (#731c4a) and sunlit sakura (#ffd6e7)
+          const r = Math.round(115 + daylight * 140);
+          const g = Math.round(28 + daylight * 158);
+          const b = Math.round(74 + daylight * 148);
+          const a = (0.28 + daylight * 0.72) * depth;
+          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
+          ctx.fillText(n.phrase, sx, sy);
+        }
+      }
+
+      // Update desktop hover tooltip
+      const inspector = document.getElementById('inspector');
+      if (nearest && !dragging && !introPlaying) {
+        hoveredNode = nearest;
+        const info = LANGUAGES[nearest.langIdx];
+        document.getElementById('inspectorPhrase').textContent = info.native;
+        document.getElementById('inspectorMeta').textContent = `${info.lang} · ${info.country}`;
+        inspector.style.left = `${Math.min(width - 170, Math.max(16, nearest.sx - 70))}px`;
+        inspector.style.top = `${Math.max(54, nearest.sy - 48)}px`;
+        inspector.style.opacity = '1';
+      } else if (!tappedNode) {
+        hoveredNode = null;
+        inspector.style.opacity = '0';
+      }
+
+      // Beacon dot at active language origin
+      const cur = LANGUAGES[activeIdx];
+      const latR = (cur.lat * Math.PI) / 180;
+      const lonR = (cur.lon * Math.PI) / 180;
+      const bx0 = Math.cos(latR) * Math.sin(lonR);
+      const by0 = -Math.sin(latR);
+      const bz0 = Math.cos(latR) * Math.cos(lonR);
+
+      const bx1 = bx0 * cosY + bz0 * sinY;
+      const bz1 = -bx0 * sinY + bz0 * cosY;
+      const by2 = by0 * cosX + bz1 * sinX;
+      const bz2 = -by0 * sinX + bz1 * cosX;
+
+      if (bz2 > 0.08) {
+        const sx = cx + bx1 * radius;
+        const sy = cy + by2 * radius;
+        const pulse = 1 + 0.35 * Math.sin(now * 0.006);
+
+        ctx.strokeStyle = `rgba(255, 182, 217, ${(0.55 * bz2).toFixed(2)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5.5 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    let lastCycle = performance.now();
+
+    function frame(now) {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, width, height);
+
+      if (introPlaying) {
+        const t = Math.min(1, (now - introStart) / INTRO_MS);
+        const ease = 1 - Math.pow(1 - t, 5); // quintic ease-out
+
+        zoom = 0.13 + (1 - 0.13) * ease;
+        rotY = -1.65 + 1.4 * ease;
+        rotX = 0.38 - 0.16 * ease;
+
+        if (t > 0.6 && !hudShown) {
+          hudShown = true;
+          document.getElementById('hudTop').classList.add('visible');
+          document.getElementById('hudBottom').classList.add('visible');
+        }
+
+        if (t >= 1) {
+          introPlaying = false;
+          lastCycle = now;
+        }
+      } else {
+        zoom += (targetZoom - zoom) * 0.14;
+      }
+
+      drawStars(now);
+
+      if (playing && !dragging && !introPlaying && now - lastCycle > 3400) {
+        lastCycle = now;
+        selectLanguage(activeIdx + 1, true);
+      }
+
+      if (!introPlaying && !dragging) {
+        if (Math.abs(velY) > 0.0001 || Math.abs(velX) > 0.0001) {
+          rotY += velY;
+          rotX = Math.max(-1.15, Math.min(1.15, rotX + velX));
+          velY *= 0.93;
+          velX *= 0.93;
+        } else if (targetRotY !== null && targetRotX !== null) {
+          let dy = targetRotY - rotY;
+          while (dy > Math.PI) dy -= Math.PI * 2;
+          while (dy < -Math.PI) dy += Math.PI * 2;
+
+          rotY += dy * 0.048;
+          rotX += (targetRotX - rotX) * 0.048;
+
+          if (Math.abs(dy) < 0.008 && Math.abs(targetRotX - rotX) < 0.008) {
+            targetRotY = null;
+            targetRotX = null;
+          }
+        } else if (orbiting) {
+          rotY += 0.0028;
+        }
+      }
+
+      const mobile = width < 640;
+      const radius = Math.max(85, Math.min(Math.min(width, height) * (mobile ? 0.34 : 0.29), 255)) * zoom;
+      drawGlobe(width * 0.5, height * (mobile ? 0.45 : 0.47), radius, now);
+
+      requestAnimationFrame(frame);
+    }
+
+    // Tap / click phrase inspection
+    function inspectAt(x, y) {
+      let best = null;
+      let bestDist = 36;
+      for (let i = 0; i < globeNodes.length; i++) {
+        const n = globeNodes[i];
+        if (!n.visible) continue;
+        const d = Math.hypot(x - n.sx, y - n.sy);
+        if (d < bestDist) {
+          bestDist = d;
+          best = n;
+        }
+      }
+
+      if (!best) return;
+
+      tappedNode = best;
+      selectLanguage(best.langIdx, false);
+
+      const info = LANGUAGES[best.langIdx];
+      const inspector = document.getElementById('inspector');
+      document.getElementById('inspectorPhrase').textContent = info.native;
+      document.getElementById('inspectorMeta').textContent = `${info.lang} · ${info.country}`;
+      inspector.style.left = `${Math.min(width - 170, Math.max(16, best.sx - 75))}px`;
+      inspector.style.top = `${Math.max(58, best.sy - 54)}px`;
+      inspector.style.opacity = '1';
+
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => {
+        tappedNode = null;
+        inspector.style.opacity = '0';
+      }, 2500);
+    }
+
+    // Pointer & touch handlers
+    function onPointerDown(e) {
+      cancelIntro();
+      dragging = true;
+      dragDist = 0;
+      velY = 0;
+      velX = 0;
+      targetRotY = null;
+      targetRotX = null;
+      lastPtrX = e.clientX;
+      lastPtrY = e.clientY;
+    }
+
+    function onPointerMove(e) {
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      if (!dragging) return;
+
+      const dx = e.clientX - lastPtrX;
+      const dy = e.clientY - lastPtrY;
+      dragDist += Math.hypot(dx, dy);
+      velY = dx * 0.0065;
+      velX = dy * 0.0065;
+      rotY += velY;
+      rotX = Math.max(-1.15, Math.min(1.15, rotX + velX));
+      lastPtrX = e.clientX;
+      lastPtrY = e.clientY;
+    }
+
+    function onPointerUp(e) {
+      if (dragging && dragDist < 6) inspectAt(e.clientX, e.clientY);
+      dragging = false;
+    }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    canvas.addEventListener('mouseleave', () => {
+      pointerX = -999;
+      pointerY = -999;
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+      cancelIntro();
+      if (e.touches.length === 1) {
+        dragging = true;
+        dragDist = 0;
+        velY = 0;
+        velX = 0;
+        targetRotY = null;
+        targetRotX = null;
+        lastPtrX = e.touches[0].clientX;
+        lastPtrY = e.touches[0].clientY;
+      } else if (e.touches.length === 2) {
+        dragging = false;
+        pinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1 && dragging) {
+        const dx = e.touches[0].clientX - lastPtrX;
+        const dy = e.touches[0].clientY - lastPtrY;
+        dragDist += Math.hypot(dx, dy);
+        velY = dx * 0.0075;
+        velX = dy * 0.0075;
+        rotY += velY;
+        rotX = Math.max(-1.15, Math.min(1.15, rotX + velX));
+        lastPtrX = e.touches[0].clientX;
+        lastPtrY = e.touches[0].clientY;
+      } else if (e.touches.length === 2 && pinchDist) {
+        const nextDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        targetZoom = Math.max(0.65, Math.min(1.9, targetZoom * (nextDist / pinchDist)));
+        zoom = targetZoom;
+        pinchDist = nextDist;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', (e) => {
+      if (dragging && dragDist < 8 && e.changedTouches.length) {
+        inspectAt(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }
+      dragging = false;
+      pinchDist = null;
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      cancelIntro();
+      targetZoom = Math.max(0.65, Math.min(1.9, targetZoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+    }, { passive: false });
+
+    // HUD controls
+    document.getElementById('zoomBtn').addEventListener('click', startIntro);
+
+    document.getElementById('langSlider').addEventListener('input', (e) => {
+      cancelIntro();
+      lastCycle = performance.now();
+      selectLanguage(Number(e.target.value), true);
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      cancelIntro();
+      lastCycle = performance.now();
+      selectLanguage(activeIdx - 1, true);
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      cancelIntro();
+      lastCycle = performance.now();
+      selectLanguage(activeIdx + 1, true);
+    });
+
+    const playBtn = document.getElementById('playBtn');
+    playBtn.addEventListener('click', () => {
+      playing = !playing;
+      lastCycle = performance.now();
+      playBtn.textContent = playing ? 'Pause' : 'Play';
+      playBtn.classList.toggle('active', playing);
+    });
+
+    const orbitBtn = document.getElementById('orbitBtn');
+    orbitBtn.addEventListener('click', () => {
+      orbiting = !orbiting;
+      orbitBtn.textContent = orbiting ? 'Orbit: On' : 'Orbit: Off';
+      orbitBtn.classList.toggle('active', orbiting);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      cancelIntro();
+      targetZoom = 1;
+      velY = 0;
+      velX = 0;
+      focusRegion(LANGUAGES[activeIdx].lat, LANGUAGES[activeIdx].lon);
+    });
+
+    // Searchable 189 languages list modal
+    const modal = document.getElementById('modal');
+    const langList = document.getElementById('langList');
+    const searchInput = document.getElementById('searchInput');
+
+    function renderList() {
+      const q = searchInput.value.trim().toLowerCase();
+      langList.innerHTML = '';
+      const frag = document.createDocumentFragment();
+
+      LANGUAGES.forEach((item, idx) => {
+        if (
+          q &&
+          !item.lang.toLowerCase().includes(q) &&
+          !item.country.toLowerCase().includes(q) &&
+          !item.native.toLowerCase().includes(q)
+        ) return;
+
+        const btn = document.createElement('button');
+        btn.className = `lang-row${idx === activeIdx ? ' current' : ''}`;
+        btn.innerHTML = `
+          <div class="lang-row-left">
+            <span class="lang-num">${String(idx + 1).padStart(3, '0')}</span>
+            <span class="lang-native">${item.native}</span>
+          </div>
+          <span class="lang-name">${item.lang}</span>
+        `;
+        btn.addEventListener('click', () => {
+          cancelIntro();
+          lastCycle = performance.now();
+          selectLanguage(idx, true);
+          modal.classList.remove('open');
+        });
+        frag.appendChild(btn);
+      });
+
+      langList.appendChild(frag);
+    }
+
+    document.getElementById('listBtn').addEventListener('click', () => {
+      renderList();
+      modal.classList.add('open');
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      modal.classList.remove('open');
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('open');
+    });
+
+    searchInput.addEventListener('input', renderList);
+    window.addEventListener('resize', resize);
+
+    window.onload = () => {
+      resize();
+      selectLanguage(0, false);
+      startIntro();
+      requestAnimationFrame(frame);
+    };
+  </script>
+</body>
+</html>
