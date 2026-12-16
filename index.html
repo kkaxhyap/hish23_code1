@@ -162,8 +162,6 @@
     .pill-btn:active {
       transform: scale(0.95);
     }
-
-    /* Bottom scales & controls */
     .bottom-bar {
       pointer-events: auto;
       display: flex;
@@ -294,7 +292,6 @@
       }
     }
 
-    /* Floating hover / tap inspector */
     .inspector {
       position: fixed;
       z-index: 20;
@@ -324,7 +321,6 @@
       color: var(--pink-mid);
     }
 
-    /* Searchable 189 languages drawer / modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -481,7 +477,6 @@
 
   <canvas id="canvas"></canvas>
 
-  <!-- Top HUD -->
   <header id="hudTop" class="hud hud-top">
     <div class="brand">
       <div class="brand-row">
@@ -500,13 +495,10 @@
     </div>
   </header>
 
-  <!-- Hover / Tap Phrase Inspector -->
   <div id="inspector" class="inspector">
     <div id="inspectorPhrase" class="inspector-phrase">Je t'aime</div>
     <div id="inspectorMeta" class="inspector-meta">French · France</div>
   </div>
-
-  <!-- Bottom HUD -->
   <footer id="hudBottom" class="hud hud-bottom">
     <div class="bottom-bar">
       <div class="scales-group">
@@ -544,8 +536,6 @@
       </div>
     </div>
   </footer>
-
-  <!-- 189 Languages Search Modal -->
   <div id="modal" class="modal-backdrop">
     <div class="modal-sheet">
       <div class="sheet-grip"></div>
@@ -771,7 +761,6 @@
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    // Rasterize simplified continent polygons to an offscreen mask for fast land checks
     const MASK_W = 360;
     const MASK_H = 180;
     const landPixels = (() => {
@@ -794,24 +783,23 @@
         g.fill();
       };
 
-      // North America & Greenland
       poly([[-168, 65], [-140, 70], [-95, 72], [-75, 62], [-62, 46], [-75, 35], [-81, 25], [-90, 21], [-97, 26], [-105, 20], [-85, 9], [-78, 8], [-92, 15], [-106, 23], [-115, 31], [-124, 40], [-130, 54], [-152, 60]]);
       poly([[-52, 60], [-42, 60], [-20, 70], [-22, 82], [-55, 82], [-68, 76], [-56, 68]]);
-      // South America
+
       poly([[-78, 10], [-62, 10], [-50, 1], [-35, -6], [-38, -15], [-42, -23], [-53, -33], [-65, -45], [-68, -55], [-74, -52], [-72, -36], [-71, -18], [-81, -5], [-79, 4]]);
-      // Europe, UK & Ireland
+
       poly([[-9, 36], [3, 37], [15, 38], [24, 37], [28, 41], [40, 42], [50, 45], [58, 52], [60, 68], [40, 67], [28, 71], [10, 63], [5, 58], [8, 54], [-4, 48], [-9, 43]]);
       poly([[-6, 50], [1, 51], [0, 58], [-6, 58]]);
       poly([[-10, 51], [-6, 52], [-6, 55], [-10, 54]]);
-      // Africa & Madagascar
+
       poly([[-17, 15], [-13, 28], [-5, 35], [10, 37], [25, 32], [33, 31], [43, 12], [51, 11], [41, -2], [40, -15], [35, -25], [28, -33], [18, -34], [14, -22], [12, -6], [9, 4], [2, 6], [-8, 5], [-16, 11]]);
       poly([[44, -25], [50, -13], [47, -13], [43, -23]]);
-      // Asia & Maritime SE Asia
+
       poly([[28, 41], [36, 36], [48, 30], [58, 22], [68, 24], [73, 15], [77, 8], [81, 16], [88, 22], [93, 16], [98, 16], [103, 2], [109, 12], [108, 21], [121, 25], [122, 32], [118, 39], [129, 42], [135, 35], [141, 43], [142, 53], [160, 56], [175, 66], [160, 70], [115, 74], [80, 73], [60, 68], [58, 52], [50, 45], [40, 42]]);
       poly([[130, 31], [136, 34], [141, 38], [145, 44], [140, 44], [135, 36], [130, 33]]);
       poly([[96, 5], [105, -6], [116, -8], [120, -2], [117, 4], [108, 1], [101, 0]]);
       poly([[120, 14], [125, 12], [126, 6], [121, 7], [120, 18]]);
-      // Australia, NZ & Antarctica
+
       poly([[114, -22], [122, -16], [131, -12], [136, -12], [142, -11], [149, -20], [153, -28], [150, -37], [140, -38], [131, -32], [115, -34], [113, -26]]);
       poly([[167, -46], [174, -41], [178, -37], [173, -35], [170, -43]]);
       poly([[-180, -72], [-120, -74], [-60, -65], [0, -70], [60, -68], [120, -67], [180, -72], [180, -90], [-180, -90]]);
@@ -827,7 +815,6 @@
       return landPixels[(y * MASK_W + x) * 4] > 128;
     }
 
-    // Place "I Love You" phrases along latitude bands across continents
     const globeNodes = [];
     (() => {
       const latStep = 3.9;
@@ -867,8 +854,6 @@
         }
       }
     })();
-
-    // Pre-rendered diagonal Milky Way dust & faint nebula layer
     const dustLayer = (() => {
       const c = document.createElement('canvas');
       c.width = 900;
@@ -913,7 +898,6 @@
       return c;
     })();
 
-    // Multi-layered starfield
     const STAR_COLORS = ['#cad8ff', '#eef3ff', '#fff4e8', '#ffd9b3', '#ffe2f0'];
     const stars = Array.from({ length: 480 }, (_, i) => {
       const tier = i < 310 ? 0 : i < 445 ? 1 : 2;
@@ -936,7 +920,6 @@
       };
     });
 
-    // Globe & animation state
     let activeIdx = 0;
     let playing = true;
     let orbiting = true;
@@ -951,17 +934,14 @@
     let zoom = 1;
     let targetZoom = 1;
 
-    // Cinematic entry zoom
     let introPlaying = true;
     let introStart = 0;
     const INTRO_MS = 2700;
     let hudShown = false;
 
-    // Occasional distant micro-meteor
     let meteor = null;
     let nextMeteorAt = performance.now() + 5500;
 
-    // Pointer & hover state
     let dragging = false;
     let dragDist = 0;
     let lastPtrX = 0;
@@ -1048,7 +1028,6 @@
       ctx.drawImage(dustLayer, -450, -450);
       ctx.restore();
 
-      // Parallax pinpoint stars
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
         const px = ((s.x * width + rotY * 180 * s.parallax) % width + width) % width;
@@ -1074,7 +1053,6 @@
       }
       ctx.globalAlpha = 1;
 
-      // Occasional micro-meteor
       if (!meteor && now > nextMeteorAt && !introPlaying) {
         const ang = Math.PI * 0.15 + Math.random() * 0.35;
         const spd = 9 + Math.random() * 6;
@@ -1116,7 +1094,6 @@
     }
 
     function drawGlobe(cx, cy, radius, now) {
-      // Fresnel rim & hollow horizon ring
       const rim = ctx.createRadialGradient(
         cx - radius * 0.22,
         cy - radius * 0.22,
@@ -1140,14 +1117,11 @@
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.stroke();
-
-      // Rotate and project continent phrases with solar terminator shading
       const cosY = Math.cos(rotY);
       const sinY = Math.sin(rotY);
       const cosX = Math.cos(rotX);
       const sinX = Math.sin(rotX);
 
-      // Normalized top-left-front sun vector
       const sunLen = Math.hypot(-0.52, -0.48, 0.7);
       const sunX = -0.52 / sunLen;
       const sunY = -0.48 / sunLen;
@@ -1204,7 +1178,6 @@
           ctx.fillText(n.phrase, sx, sy);
           ctx.shadowBlur = 0;
         } else {
-          // Interpolate between deep twilight rose (#731c4a) and sunlit sakura (#ffd6e7)
           const r = Math.round(115 + daylight * 140);
           const g = Math.round(28 + daylight * 158);
           const b = Math.round(74 + daylight * 148);
@@ -1214,7 +1187,6 @@
         }
       }
 
-      // Update desktop hover tooltip
       const inspector = document.getElementById('inspector');
       if (nearest && !dragging && !introPlaying) {
         hoveredNode = nearest;
@@ -1229,7 +1201,6 @@
         inspector.style.opacity = '0';
       }
 
-      // Beacon dot at active language origin
       const cur = LANGUAGES[activeIdx];
       const latR = (cur.lat * Math.PI) / 180;
       const lonR = (cur.lon * Math.PI) / 180;
@@ -1325,7 +1296,6 @@
       requestAnimationFrame(frame);
     }
 
-    // Tap / click phrase inspection
     function inspectAt(x, y) {
       let best = null;
       let bestDist = 36;
@@ -1359,7 +1329,6 @@
       }, 2500);
     }
 
-    // Pointer & touch handlers
     function onPointerDown(e) {
       cancelIntro();
       dragging = true;
@@ -1501,7 +1470,6 @@
       focusRegion(LANGUAGES[activeIdx].lat, LANGUAGES[activeIdx].lon);
     });
 
-    // Searchable 189 languages list modal
     const modal = document.getElementById('modal');
     const langList = document.getElementById('langList');
     const searchInput = document.getElementById('searchInput');
